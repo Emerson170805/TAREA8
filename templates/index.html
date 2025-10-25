@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🦅 DASHBOARD DE DETECCIÓN - AVIARY VISION</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #89b4fa;
+            --secondary: #cba6f7;
+            --success: #a6e3a1;
+            --warning: #f9e2af;
+            --danger: #f38ba8;
+            --dark-bg: #1e1e2e;
+            --card-bg: #313244;
+            --text-primary: #cdd6f4;
+            --text-secondary: #bac2de;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--dark-bg);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        .container {
+            display: grid;
+            grid-template-columns: 280px 1fr 1fr;
+            grid-template-rows: 70px 1fr 1fr;
+            gap: 8px;
+            height: 100vh;
+            padding: 8px;
+        }
+        
+        .header {
+            grid-column: 1 / -1;
+            background: var(--card-bg);
+            padding: 8px 16px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .title-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .title {
+            font-size: 1.4rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .header-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+        
+        .btn-start { 
+            background: var(--success); 
+            color: white; 
+        }
+        
+        .btn-reset { 
+            background: var(--secondary); 
+            color: white; 
+        }
+        
+        .stats-badge {
+            background: var(--dark-bg);
+            padding: 6px 12px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+        
+        .card {
+            background: var(--card-bg);
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .card-full {
+            grid-column: 1 / -1;
+        }
+        
+        .card-title {
+            font-size: 0.9rem;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .chart-container {
+            flex: 1;
+            position: relative;
+            min-height: 0;
+        }
+        
+        .chart-canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+        
+        .stat-item {
+            background: var(--dark-bg);
+            padding: 8px;
+            border-radius: 5px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin: 2px 0;
+        }
+        
+        .stat-label {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+        }
+        
+        .confidence-high { color: var(--success); }
+        .confidence-medium { color: var(--warning); }
+        .confidence-low { color: var(--danger); }
+        
+        .progress-bar {
+            width: 100%;
+            height: 16px;
+            background: var(--dark-bg);
+            border-radius: 8px;
+            overflow: hidden;
+            margin: 6px 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            border-radius: 8px;
+            transition: width 0.3s ease;
+        }
+        
+        .object-display {
+            font-size: 1.3rem;
+            font-weight: bold;
+            text-align: center;
+            margin: 8px 0;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--dark-bg);
+            border-radius: 6px;
+            padding: 8px;
+            text-transform: uppercase;
+        }
+        
+        .history-list {
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 6px;
+        }
+        
+        .history-item {
+            padding: 5px 6px;
+            margin: 2px 0;
+            background: var(--dark-bg);
+            border-radius: 4px;
+            font-size: 0.7rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .history-time {
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+        }
+        
+        .classes-list {
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 6px;
+        }
+        
+        .class-item {
+            padding: 6px 8px;
+            margin: 3px 0;
+            background: var(--dark-bg);
+            border-radius: 4px;
+            font-size: 0.75rem;
+        }
+        
+        .class-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 3px;
+        }
+        
+        .class-name {
+            font-weight: bold;
+            color: var(--primary);
+        }
+        
+        .class-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+            font-size: 0.7rem;
+        }
+        
+        .class-stat {
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .class-time {
+            color: var(--success);
+        }
+        
+        .class-count {
+            color: var(--warning);
+        }
+        
+        .class-reliability {
+            color: var(--secondary);
+        }
+        
+        .class-progress {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 3px;
+        }
+        
+        .class-progress-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            margin-right: 4px;
+        }
+        
+        .status-active { background: var(--success); }
+        .status-inactive { background: var(--danger); }
+        
+        .pulse {
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+
+        /* Ventana flotante de cámara MOVIBLE */
+        .camera-modal {
+            display: none;
+            position: fixed;
+            top: 100px;
+            left: 100px;
+            width: 500px;
+            height: 400px;
+            background: var(--card-bg);
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            z-index: 1000;
+            flex-direction: column;
+            overflow: hidden;
+            border: 2px solid var(--primary);
+            resize: both;
+            min-width: 400px;
+            min-height: 300px;
+        }
+        
+        .camera-header {
+            background: var(--dark-bg);
+            padding: 8px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--primary);
+            cursor: move;
+            user-select: none;
+        }
+        
+        .camera-title {
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+        
+        .camera-controls {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .camera-btn {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+        
+        .camera-btn-close {
+            background: var(--danger);
+        }
+        
+        .camera-content {
+            flex: 1;
+            background: black;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        #videoFeed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .camera-placeholder {
+            color: var(--text-secondary);
+            text-align: center;
+            font-size: 0.9rem;
+            padding: 20px;
+        }
+
+        /* Scrollbar styling */
+        .history-list::-webkit-scrollbar,
+        .classes-list::-webkit-scrollbar {
+            width: 3px;
+        }
+        
+        .history-list::-webkit-scrollbar-track,
+        .classes-list::-webkit-scrollbar-track {
+            background: var(--dark-bg);
+        }
+        
+        .history-list::-webkit-scrollbar-thumb,
+        .classes-list::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 1px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Ventana flotante de cámara -->
+    <div class="camera-modal" id="cameraModal">
+        <div class="camera-header" id="cameraHeader">
+            <div class="camera-title">🎥 CÁMARA DE DETECCIÓN</div>
+            <div class="camera-controls">
+                <button class="camera-btn" onclick="toggleCameraSize()">⛶</button>
+                <button class="camera-btn camera-btn-close" onclick="closeCamera()">✕</button>
+            </div>
+        </div>
+        <div class="camera-content">
+            <div id="cameraPlaceholder" class="camera-placeholder">
+                🎥 CÁMARA INACTIVA<br>
+                <small>Iniciando cámara...</small>
+            </div>
+            <img id="videoFeed" style="display: none;">
+        </div>
+    </div>
+
+    <!-- Dashboard principal -->
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="title-section">
+                <div class="title">🦅 DASHBOARD DE DETECCIÓN</div>
+            </div>
+            <div class="header-controls">
+                <div class="stats-badge">
+                    <span>🎯</span>
+                    <span id="totalDetectionsHeader">0</span>
+                </div>
+                <div class="stats-badge">
+                    <span>✅</span>
+                    <span id="reliableDetectionsHeader">0</span>
+                </div>
+                <div class="stats-badge">
+                    <span>🕐</span>
+                    <span id="currentTimeHeader">--:--:--</span>
+                </div>
+                <button class="btn btn-start" onclick="openCamera()">🚀 INICIAR CÁMARA</button>
+                <button class="btn btn-reset" onclick="resetStats()">🔄 REINICIAR</button>
+            </div>
+        </div>
+        
+        <!-- Tarjeta 1: Objeto Detectado y Confianza -->
+        <div class="card">
+            <div class="card-title">🎯 OBJETO DETECTADO</div>
+            <div id="objectDisplay" class="object-display">
+                ESPERANDO
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">CONFIANZA ACTUAL</div>
+                <div id="confidenceValue" class="stat-value confidence-low">0%</div>
+            </div>
+            <div class="progress-bar">
+                <div id="confidenceBar" class="progress-fill" style="width: 0%; background: var(--danger);"></div>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-label">ESTADO</div>
+                    <div id="cameraStatus" class="stat-value">
+                        <span class="status-indicator status-inactive"></span>
+                        OFF
+                    </div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">NIVEL</div>
+                    <div id="confidenceStatus" class="stat-value" style="font-size: 0.9rem;">BAJA</div>
+                </div>
+            </div>
+            <div class="stat-item" style="margin-top: 6px;">
+                <div class="stat-label">TIEMPO DETECCIÓN ACTUAL</div>
+                <div id="currentDetectionTime" class="stat-value" style="font-size: 0.9rem;">0.0s</div>
+            </div>
+        </div>
+        
+        <!-- Tarjeta 2: Distribución de Confianza -->
+        <div class="card">
+            <div class="card-title">📊 DISTRIBUCIÓN</div>
+            <div class="chart-container">
+                <canvas id="confidenceChart" class="chart-canvas"></canvas>
+            </div>
+        </div>
+        
+        <!-- Tarjeta 3: Estadísticas Rápidas -->
+        <div class="card">
+            <div class="card-title">📈 ESTADÍSTICAS</div>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-label">TOTAL</div>
+                    <div id="totalDetections" class="stat-value">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">CONFIABLES</div>
+                    <div id="reliableDetections" class="stat-value">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">ALTA CONF.</div>
+                    <div id="highConfidence" class="stat-value">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">ÉXITO</div>
+                    <div id="successRate" class="stat-value">0%</div>
+                </div>
+            </div>
+            <div class="stat-item" style="margin-top: 6px;">
+                <div class="stat-label">ACTUALIZACIÓN</div>
+                <div id="lastUpdate" class="stat-value" style="font-size: 0.9rem;">--:--:--</div>
+            </div>
+        </div>
+        
+        <!-- Tarjeta 4: Clases Detectadas -->
+        <div class="card">
+            <div class="card-title">🦅 CLASES DETECTADAS</div>
+            <div id="classesList" class="classes-list">
+                <div class="class-item">
+                    <div class="class-header">
+                        <span class="class-name">Esperando datos...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Tarjeta 5: Historial -->
+        <div class="card">
+            <div class="card-title">🕐 HISTORIAL</div>
+            <div id="detectionHistory" class="history-list">
+                <div class="history-item">
+                    <span>Esperando...</span>
+                    <span class="history-time">--:--</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Tarjeta 6: Tendencias -->
+        <div class="card">
+            <div class="card-title">📈 TENDENCIAS</div>
+            <div class="chart-container">
+                <canvas id="trendsChart" class="chart-canvas"></canvas>
+            </div>
+        </div>
+        
+        <!-- Tarjeta 7: Métricas -->
+        <div class="card card-full">
+            <div class="card-title">⚡ MÉTRICAS DE CLASES</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; margin-top: 6px;">
+                <div class="stat-item">
+                    <div class="stat-label">CLASES ÚNICAS</div>
+                    <div id="uniqueClasses" class="stat-value">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">TIEMPO TOTAL</div>
+                    <div id="totalDetectionTime" class="stat-value">0.0s</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">PROMEDIO CONF.</div>
+                    <div id="averageConfidence" class="stat-value">0%</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">TIEMPO</div>
+                    <div id="uptime" class="stat-value">00:00</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let statsInterval;
+        let uptimeInterval;
+        let startTime = new Date();
+        let confidenceChart, classesChart, trendsChart;
+        let isDragging = false;
+        let dragOffset = { x: 0, y: 0 };
+        let isFullscreen = false;
+        
+        function initializeCharts() {
+            const confidenceCtx = document.getElementById('confidenceChart').getContext('2d');
+            const trendsCtx = document.getElementById('trendsChart').getContext('2d');
+            
+            // Gráfico de distribución de confianza
+            confidenceChart = new Chart(confidenceCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Alta', 'Media', 'Baja'],
+                    datasets: [{
+                        data: [1, 1, 1],
+                        backgroundColor: [
+                            'rgba(166, 227, 161, 0.9)',
+                            'rgba(249, 226, 175, 0.9)', 
+                            'rgba(243, 139, 168, 0.9)'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '60%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#cdd6f4',
+                                font: { size: 9 },
+                                boxWidth: 8
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Gráfico de tendencias
+            trendsChart = new Chart(trendsCtx, {
+                type: 'line',
+                data: {
+                    labels: ['-5', '-4', '-3', '-2', '-1', '0'],
+                    datasets: [{
+                        label: 'Detecciones',
+                        data: [0, 0, 0, 0, 0, 0],
+                        borderColor: 'rgba(137, 180, 250, 1)',
+                        backgroundColor: 'rgba(137, 180, 250, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { 
+                            display: true,
+                            labels: {
+                                color: '#cdd6f4',
+                                font: { size: 9 }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { 
+                                color: '#bac2de',
+                                font: { size: 8 }
+                            }
+                        },
+                        x: {
+                            ticks: { 
+                                color: '#bac2de',
+                                font: { size: 8 }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function openCamera() {
+            const modal = document.getElementById('cameraModal');
+            modal.style.display = 'flex';
+            startCamera();
+        }
+        
+        function closeCamera() {
+            const modal = document.getElementById('cameraModal');
+            modal.style.display = 'none';
+            stopCamera();
+        }
+        
+        function toggleCameraSize() {
+            const modal = document.getElementById('cameraModal');
+            if (!isFullscreen) {
+                modal.style.width = '90vw';
+                modal.style.height = '90vh';
+                modal.style.top = '5vh';
+                modal.style.left = '5vw';
+                isFullscreen = true;
+            } else {
+                modal.style.width = '500px';
+                modal.style.height = '400px';
+                modal.style.top = '100px';
+                modal.style.left = '100px';
+                isFullscreen = false;
+            }
+        }
+        
+        // Funcionalidad para mover la ventana
+        function initDrag() {
+            const header = document.getElementById('cameraHeader');
+            const modal = document.getElementById('cameraModal');
+            
+            header.addEventListener('mousedown', startDrag);
+            document.addEventListener('mousemove', onDrag);
+            document.addEventListener('mouseup', stopDrag);
+            
+            function startDrag(e) {
+                isDragging = true;
+                const rect = modal.getBoundingClientRect();
+                dragOffset.x = e.clientX - rect.left;
+                dragOffset.y = e.clientY - rect.top;
+                modal.style.cursor = 'grabbing';
+            }
+            
+            function onDrag(e) {
+                if (!isDragging) return;
+                modal.style.left = (e.clientX - dragOffset.x) + 'px';
+                modal.style.top = (e.clientY - dragOffset.y) + 'px';
+            }
+            
+            function stopDrag() {
+                isDragging = false;
+                modal.style.cursor = 'default';
+            }
+        }
+        
+        function startCamera() {
+            fetch('/start_camera')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        document.getElementById('videoFeed').src = '/video_feed?' + new Date().getTime();
+                        document.getElementById('videoFeed').style.display = 'block';
+                        document.getElementById('cameraPlaceholder').style.display = 'none';
+                    }
+                });
+        }
+        
+        function stopCamera() {
+            fetch('/stop_camera')
+                .then(response => response.json());
+        }
+        
+        function resetStats() {
+            fetch('/reset_stats')
+                .then(response => response.json())
+                .then(data => {
+                    startTime = new Date();
+                    updateStats();
+                });
+        }
+        
+        function updateUptime() {
+            const now = new Date();
+            const diff = now - startTime;
+            const minutes = Math.floor(diff / 60000);
+            const seconds = Math.floor((diff % 60000) / 1000);
+            document.getElementById('uptime').textContent = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+        
+        function updateStats() {
+            fetch('/get_stats')
+                .then(response => response.json())
+                .then(data => {
+                    // Estado cámara
+                    const statusElement = document.getElementById('cameraStatus');
+                    if (data.camera_status === 'active') {
+                        statusElement.innerHTML = '<span class="status-indicator status-active"></span> ON';
+                    } else {
+                        statusElement.innerHTML = '<span class="status-indicator status-inactive"></span> OFF';
+                    }
+                    
+                    // Objeto detectado
+                    const objectElement = document.getElementById('objectDisplay');
+                    const displayText = data.class_name && data.class_name !== "Error" ? data.class_name : "ANALIZANDO";
+                    objectElement.textContent = displayText.toUpperCase();
+                    
+                    // Efectos visuales
+                    if (data.confidence > 70) {
+                        objectElement.style.color = 'var(--success)';
+                        objectElement.classList.add('pulse');
+                        document.getElementById('confidenceStatus').textContent = 'ALTA';
+                        document.getElementById('confidenceStatus').style.color = 'var(--success)';
+                    } else if (data.confidence > 50) {
+                        objectElement.style.color = 'var(--warning)';
+                        objectElement.classList.add('pulse');
+                        document.getElementById('confidenceStatus').textContent = 'MEDIA';
+                        document.getElementById('confidenceStatus').style.color = 'var(--warning)';
+                    } else {
+                        objectElement.style.color = 'var(--danger)';
+                        objectElement.classList.remove('pulse');
+                        document.getElementById('confidenceStatus').textContent = 'BAJA';
+                        document.getElementById('confidenceStatus').style.color = 'var(--danger)';
+                    }
+                    
+                    // Confianza
+                    const confidenceElement = document.getElementById('confidenceValue');
+                    const confidenceBar = document.getElementById('confidenceBar');
+                    
+                    confidenceElement.textContent = data.confidence + '%';
+                    confidenceBar.style.width = data.confidence + '%';
+                    
+                    let confidenceClass = 'confidence-low';
+                    let barColor = 'var(--danger)';
+                    
+                    if (data.status === 'high') {
+                        confidenceClass = 'confidence-high';
+                        barColor = 'var(--success)';
+                    } else if (data.status === 'medium') {
+                        confidenceClass = 'confidence-medium';
+                        barColor = 'var(--warning)';
+                    }
+                    
+                    confidenceElement.className = 'stat-value ' + confidenceClass;
+                    confidenceBar.style.background = barColor;
+                    
+                    // Estadísticas
+                    document.getElementById('totalDetections').textContent = data.total_detections;
+                    document.getElementById('reliableDetections').textContent = data.high_confidence_detections;
+                    document.getElementById('highConfidence').textContent = data.high_confidence_detections;
+                    document.getElementById('currentDetectionTime').textContent = data.current_detection_time + 's';
+                    
+                    // Header stats
+                    document.getElementById('totalDetectionsHeader').textContent = data.total_detections;
+                    document.getElementById('reliableDetectionsHeader').textContent = data.high_confidence_detections;
+                    document.getElementById('currentTimeHeader').textContent = data.current_time;
+                    
+                    // Métricas calculadas
+                    const successRate = data.total_detections > 0 ? 
+                        Math.round((data.high_confidence_detections / data.total_detections) * 100) : 0;
+                    document.getElementById('successRate').textContent = successRate + '%';
+                    document.getElementById('averageConfidence').textContent = data.average_accuracy + '%';
+                    document.getElementById('lastUpdate').textContent = data.current_time;
+                    
+                    // Actualizar clases detectadas
+                    updateClassesList(data.class_detection_times, data.class_detection_count, data.class_reliability);
+                    
+                    // Actualizar métricas de clases
+                    const uniqueClasses = Object.keys(data.class_detection_count).length;
+                    const totalTime = Object.values(data.class_detection_times).reduce((a, b) => a + b, 0);
+                    document.getElementById('uniqueClasses').textContent = uniqueClasses;
+                    document.getElementById('totalDetectionTime').textContent = totalTime.toFixed(1) + 's';
+                    
+                    // Historial
+                    updateHistory(data.detection_history);
+                    
+                    // Actualizar gráficos
+                    updateCharts();
+                })
+                .catch(error => console.error('Error:', error));
+        }
+        
+        function updateClassesList(times, counts, reliability) {
+            const classesList = document.getElementById('classesList');
+            
+            if (Object.keys(times).length === 0) {
+                classesList.innerHTML = '<div class="class-item"><div class="class-header"><span class="class-name">Esperando datos...</span></div></div>';
+                return;
+            }
+            
+            // Ordenar clases por tiempo de detección (descendente)
+            const sortedClasses = Object.keys(times).sort((a, b) => times[b] - times[a]);
+            
+            classesList.innerHTML = sortedClasses.map(className => {
+                const time = times[className] || 0;
+                const count = counts[className] || 0;
+                const rel = reliability[className] || 0;
+                const progressWidth = Math.min((rel / 100) * 100, 100);
+                
+                let progressColor = 'var(--danger)';
+                if (rel > 70) progressColor = 'var(--success)';
+                else if (rel > 50) progressColor = 'var(--warning)';
+                
+                return `
+                    <div class="class-item">
+                        <div class="class-header">
+                            <span class="class-name">${className}</span>
+                            <span class="class-time">${time}s</span>
+                        </div>
+                        <div class="class-stats">
+                            <div class="class-stat">
+                                <span>Detecciones:</span>
+                                <span class="class-count">${count}</span>
+                            </div>
+                            <div class="class-stat">
+                                <span>Confiabilidad:</span>
+                                <span class="class-reliability">${rel}%</span>
+                            </div>
+                        </div>
+                        <div class="class-progress">
+                            <div class="class-progress-fill" style="width: ${progressWidth}%; background: ${progressColor};"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function updateCharts() {
+            fetch('/get_chart_data')
+                .then(response => response.json())
+                .then(data => {
+                    // Actualizar gráfico de confianza
+                    const confidenceData = [
+                        data.confidence_ranges['Alta (>70%)'] || 0,
+                        data.confidence_ranges['Media (50-70%)'] || 0,
+                        data.confidence_ranges['Baja (<50%)'] || 0
+                    ];
+                    confidenceChart.data.datasets[0].data = confidenceData;
+                    confidenceChart.update();
+                    
+                    // Actualizar gráfico de tendencias
+                    trendsChart.data.labels = data.trend_labels || ['-5', '-4', '-3', '-2', '-1', '0'];
+                    trendsChart.data.datasets[0].data = data.trend_counts || [0, 0, 0, 0, 0, 0];
+                    trendsChart.update();
+                })
+                .catch(error => console.error('Error:', error));
+        }
+        
+        function updateHistory(history) {
+            const historyElement = document.getElementById('detectionHistory');
+            
+            if (history.length === 0) {
+                historyElement.innerHTML = '<div class="history-item"><span>Esperando...</span><span class="history-time">--:--</span></div>';
+                return;
+            }
+            
+            historyElement.innerHTML = history.slice().reverse().map(item => `
+                <div class="history-item">
+                    <span>${item.class} - ${item.confidence_percent}%</span>
+                    <span class="history-time">${item.timestamp.split(':').slice(1).join(':')}</span>
+                </div>
+            `).join('');
+        }
+        
+        // Inicializar
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeCharts();
+            initDrag();
+            statsInterval = setInterval(updateStats, 1000);
+            uptimeInterval = setInterval(updateUptime, 1000);
+            updateStats();
+            updateUptime();
+            updateCharts();
+            
+            // Cerrar modal con ESC
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    closeCamera();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
